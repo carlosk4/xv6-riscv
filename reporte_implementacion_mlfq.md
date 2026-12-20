@@ -14,7 +14,7 @@
 | Repositorio oficial | <https://github.com/mit-pdos/xv6-riscv> |
 | Commit base | `fa2ddcb7ca87a77af579380a6eafd5aff163b44f` (*usertests: bound the zero-length pipe read regression test*) |
 | Nuestro repositorio | <https://github.com/carlosk4/xv6-riscv>, rama `MLFQ` (creada desde `riscv`) |
-| Sistema | Windows + WSL2, Ubuntu 24.04.5 LTS |
+| Sistema | Windows + WSL2, Ubuntu 24.04.5 LTS (en la tarea anterior, documentada en `reporte.md`, usábamos 24.04.1; actualizamos el sistema entre ambas tareas) |
 | Compilador | `riscv64-linux-gnu-gcc` (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0 |
 | QEMU | `qemu-system-riscv64` 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20) |
 | CPU virtuales | 1 (`CPUS=1`) en todas las demostraciones y mediciones |
@@ -118,6 +118,12 @@ Para comprobar que estos cambios no rompen el resto del sistema, ejecutamos la b
 | `.gitignore` | Modificado | Ignora `.schedconf`. |
 | `evidencias/*.log` | Nuevos | Logs de trazas y de tiempos. |
 | `reporte_implementacion_mlfq.md` | Nuevo | Este reporte. |
+| `user/rrdemo.c` | Nuevo (tarea anterior) | Programa de la tarea anterior que muestra la alternancia de RR: dos hijos imprimen el tick cada vez que recuperan la CPU. Sigue en la imagen, pero no se usa en esta prueba. |
+| `Makefile` (línea `_rrdemo`) | Modificado (tarea anterior) | Agrega `rrdemo` a la lista de programas. |
+| `reporte.md` | Nuevo (tarea anterior) | Reporte de la tarea anterior sobre la planificación en xv6. |
+| `img/captura_1.png`, `img/captura_2.png`, `img/captura_3.png` | Nuevos (tarea anterior) | Capturas usadas en `reporte.md`. |
+
+Las filas marcadas como *tarea anterior* vienen del commit `b576c3b`, anterior a este proyecto. Las incluimos para que la lista cubra todos los cambios frente al commit base `fa2ddcb`.
 
 ## 5. Compilación y ejecución
 
