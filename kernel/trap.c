@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "sched.h"
 
 struct spinlock tickslock;
 uint ticks;
@@ -81,9 +82,13 @@ usertrap(void)
   if (killed(p))
     kexit(-1);
 
-  // give up the CPU if this is a timer interrupt.
-  if (which_dev == 2)
-    yield();
+  // timer interrupt: contabilizar el tick y decidir si se deja la CPU
+  // (RR: siempre; MLFQ: quantum agotado, desalojo o recuperación).
+  if (which_dev == 2) {
+    int reason = sched_clock(p);
+    if (reason != LEAVE_NONE)
+      sched_leave(reason);
+  }
 
   prepare_return();
 
@@ -153,9 +158,14 @@ kerneltrap()
     panic("kerneltrap");
   }
 
-  // give up the CPU if this is a timer interrupt.
-  if (which_dev == 2 && myproc() != 0)
-    yield();
+  // timer interrupt: igual que en usertrap(). Si no hay proceso en
+  // ejecución, sched_clock() solo aplica la recuperación global.
+  if (which_dev == 2) {
+    struct proc *p = myproc();
+    int reason = sched_clock(p);
+    if (p != 0 && reason != LEAVE_NONE)
+      sched_leave(reason);
+  }
 
   // the yield() may have caused some traps to occur,
   // so restore trap registers for use by kernelvec.S's sepc instruction.

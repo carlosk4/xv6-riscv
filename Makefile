@@ -60,6 +60,27 @@ LD = $(TOOLPREFIX)ld
 OBJCOPY = $(TOOLPREFIX)objcopy
 OBJDUMP = $(TOOLPREFIX)objdump
 
+# Selección del planificador y de las trazas, en compilación:
+#   make qemu CPUS=1 SCHEDULER=RR|MLFQ TRACE=0|1
+SCHEDULER ?= RR
+TRACE ?= 0
+
+ifeq ($(SCHEDULER),RR)
+SCHEDFLAGS = -DSCHED_RR
+else ifeq ($(SCHEDULER),MLFQ)
+SCHEDFLAGS = -DSCHED_MLFQ
+else
+$(error SCHEDULER='$(SCHEDULER)' no reconocido. Valores validos: RR, MLFQ)
+endif
+
+ifeq ($(TRACE),1)
+SCHEDFLAGS += -DSCHED_TRACE=1
+else ifeq ($(TRACE),0)
+SCHEDFLAGS += -DSCHED_TRACE=0
+else
+$(error TRACE='$(TRACE)' no reconocido. Valores validos: 0, 1)
+endif
+
 # Deterministic builds.
 DETFLAGS = -ffile-prefix-map=$(CURDIR)=.
 
@@ -78,6 +99,7 @@ CFLAGS += -fno-builtin-strchr -fno-builtin-exit -fno-builtin-malloc -fno-builtin
 CFLAGS += -fno-builtin-free
 CFLAGS += -fno-builtin-memcpy -Wno-main
 CFLAGS += -fno-builtin-printf -fno-builtin-fprintf -fno-builtin-vprintf
+CFLAGS += $(SCHEDFLAGS)
 CFLAGS += -I.
 CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 && echo -fno-stack-protector)
 
@@ -121,6 +143,13 @@ $U/_forktest: $U/forktest.o $(ULIB)
 	$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $U/_forktest $U/forktest.o $U/ulib.o $U/usys.o
 	$(OBJDUMP) -S $U/_forktest > $U/forktest.asm
 
+# Recompilar el kernel si cambia SCHEDULER o TRACE sin hacer make clean.
+.schedconf: FORCE
+	@echo '$(SCHEDFLAGS)' | cmp -s - $@ || echo '$(SCHEDFLAGS)' > $@
+$(OBJS): .schedconf
+.PHONY: FORCE
+FORCE:
+
 mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
 	gcc -Wno-unknown-attributes -I. -o mkfs/mkfs mkfs/mkfs.c
 
@@ -152,6 +181,7 @@ UPROGS=\
 	$U/_dorphan\
 	$U/_sync\
 	$U/_rrdemo\
+	$U/_mlfqtest\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
@@ -162,7 +192,7 @@ clean:
 	rm -f *.tex *.dvi *.idx *.aux *.log *.ind *.ilg \
 	*/*.o */*.d */*.asm */*.sym \
 	$K/kernel fs.img \
-	mkfs/mkfs .gdbinit \
+	mkfs/mkfs .gdbinit .schedconf \
         $U/usys.S \
 	$(UPROGS)
 

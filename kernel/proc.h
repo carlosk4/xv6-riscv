@@ -101,4 +101,14 @@ struct proc {
   struct file *ofile[NOFILE];  // Open files
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
+
+  // Planificación (MLFQ). Protegidos por mlfq.lock (proc.c).
+  int level;                   // cola actual: 0 (Q0), 1 (Q1) o 2 (Q2)
+  int used;                    // ticks de CPU consumidos del presupuesto del nivel
+  int turn;                    // ticks del turno actual (para las trazas)
+
+  // Medición. Escritos por el propio proceso (o por kfork antes de que
+  // el hijo sea ejecutable); no necesitan lock.
+  uint ctime;                  // t_creacion: tick al quedar creado
+  uint etime;                  // t_terminacion: tick al entrar en kexit
 };
